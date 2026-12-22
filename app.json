@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "RUSSAPP",
+    "slug": "russapp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.russapp.app",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#152238"
+      }
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.russapp.app"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#152238"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#F25F37",
+          "defaultChannel": "recordatorios"
+        }
+      ],
+      "expo-status-bar"
+    ]
+  }
+}

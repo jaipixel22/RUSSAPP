@@ -1,0 +1,17 @@
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+.DS_Store
+.env
+
+# Proyectos nativos generados por expo prebuild
+/android/
+/ios/
+
+# APK, bundles de Play Store y material de firma
+*.apk
+*.aab
+*.jks
+*.keystore
