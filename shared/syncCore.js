@@ -7,10 +7,16 @@
 
 const COLECCIONES = ["atletas", "pagos"];
 
+const CATEGORIAS_POR_DEFECTO = ["Sub-12", "Sub-15", "Sub-17", "Sub-20", "Mayor"];
+const SEDES_POR_DEFECTO = ["Juan Pablo II", "Palmar Nuevo"];
+
 const AJUSTES_POR_DEFECTO = {
   diasAviso: 3,
-  montoSugerido: 20,
+  montoSugerido: 50000,
   notificaciones: true,
+  moneda: "COP",
+  categorias: CATEGORIAS_POR_DEFECTO,
+  sedes: SEDES_POR_DEFECTO,
 };
 
 function esObjeto(valor) {
@@ -58,11 +64,27 @@ function fusionarColeccion(local, remoto) {
   return [...porId.values()];
 }
 
+/** Lista de textos sin vacíos ni duplicados; si no es una lista, usa el valor por defecto. */
+function normalizarLista(lista, porDefecto) {
+  if (!Array.isArray(lista)) return [...porDefecto];
+  const vistos = new Set();
+  const resultado = [];
+  for (const item of lista) {
+    const texto = String(item ?? "").trim();
+    if (!texto || vistos.has(texto)) continue;
+    vistos.add(texto);
+    resultado.push(texto);
+  }
+  return resultado;
+}
+
 function normalizarAjustes(ajustes) {
   const valor = esObjeto(ajustes) ? ajustes : {};
   return {
     ...AJUSTES_POR_DEFECTO,
     ...valor,
+    categorias: normalizarLista(valor.categorias, CATEGORIAS_POR_DEFECTO),
+    sedes: normalizarLista(valor.sedes, SEDES_POR_DEFECTO),
     updatedAt: Number(valor.updatedAt) || 0,
   };
 }
@@ -132,7 +154,9 @@ function iguales(a, b) {
 
 module.exports = {
   AJUSTES_POR_DEFECTO,
+  CATEGORIAS_POR_DEFECTO,
   COLECCIONES,
+  SEDES_POR_DEFECTO,
   compararRegistros,
   estadoVisible,
   fusionarAjustes,

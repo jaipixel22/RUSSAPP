@@ -4,13 +4,15 @@ App de gestión para entrenadores de voleibol: controla a tus atletas, sus mensu
 
 ## Qué hace
 
-- **Atletas**: altas, edición y baja con nombre, teléfono (WhatsApp), categoría/equipo, mensualidad, vencimiento y notas.
+- **Atletas**: altas, edición y baja con nombre, teléfono (WhatsApp), fecha de nacimiento (con edad calculada), categoría/equipo, sede, mensualidad, vencimiento y notas.
+- **Sedes**: apartados separados por sede (por defecto *Juan Pablo II* y *Palmar Nuevo*) con filtro y conteo por sede en la lista de atletas.
 - **Mensualidades**: cada atleta tiene una fecha de vencimiento; la app calcula cuántos días le quedan y si está al día, por vencer o en deuda.
 - **Pagos**: registra pagos de uno o varios meses y extiende el vencimiento automáticamente. Historial por atleta y por mes.
+- **Moneda**: pesos colombianos (COP), mostrados como `$ 50.000`.
 - **Avisos**: resumen de quiénes están por vencer o deben, con cobro rápido.
 - **Notificaciones**: recordatorios locales para el entrenador (días antes, el día del vencimiento y un día después).
 - **WhatsApp**: mensaje prellenado para recordarle el pago a la atleta.
-- **Ajustes**: días de aviso, mensualidad sugerida, sincronización entre teléfonos y borrado de datos.
+- **Ajustes**: categorías y sedes editables, días de aviso, mensualidad sugerida, sincronización entre teléfonos y borrado de datos.
 
 Funciona sin conexión: los datos se guardan en el teléfono. Si quieres, puedes conectar dos o más teléfonos (entrenador y recepción) a un pequeño servidor de sincronización para que todos vean los mismos atletas, pagos y deudas en segundos.
 
@@ -111,7 +113,7 @@ El APK está firmado con la clave de depuración de Android: sirve para instalar
 ## Datos
 
 - Los atletas y pagos se guardan en almacenamiento local del teléfono (y se replican en los demás teléfonos conectados al mismo servidor).
-- El número de WhatsApp debe incluir el código de país (ej. `+58 412 1234567`).
+- El número de WhatsApp debe incluir el código de país (ej. `+57 300 1234567`).
 - Al registrar un pago: si la mensualidad sigue vigente se extiende desde el vencimiento; si ya venció se extiende desde la fecha del pago.
 
 ## Estructura

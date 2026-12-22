@@ -119,8 +119,21 @@ function nombreMes(claveMes) {
   return `${mes.charAt(0).toUpperCase()}${mes.slice(1)} ${match[1]}`;
 }
 
-function formatMoney(valor, moneda = "USD") {
+/** 1234567 -> "1.234.567" (separador de miles colombiano). */
+function agruparMiles(entero) {
+  return String(entero).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/**
+ * Formatea dinero. Por defecto pesos colombianos (COP), sin centavos:
+ * formatMoney(50000) -> "$ 50.000".
+ */
+function formatMoney(valor, moneda = "COP") {
   const numero = Number(valor) || 0;
+  if (moneda === "COP") {
+    const redondeado = Math.round(Math.abs(numero));
+    return `${numero < 0 ? "-" : ""}$ ${agruparMiles(redondeado)}`;
+  }
   try {
     return new Intl.NumberFormat("es", {
       style: "currency",
@@ -130,6 +143,19 @@ function formatMoney(valor, moneda = "USD") {
   } catch (error) {
     return `$${numero.toFixed(2)}`;
   }
+}
+
+/** Edad en años cumplidos a partir de la fecha de nacimiento (YYYY-MM-DD). */
+function calcularEdad(nacimiento, hoy = hoyISO()) {
+  const nace = parseFecha(nacimiento);
+  const actual = parseFecha(hoy);
+  if (nace == null || actual == null || nace > actual) return null;
+  const fNace = new Date(nace);
+  const fActual = new Date(actual);
+  let edad = fActual.getUTCFullYear() - fNace.getUTCFullYear();
+  const meses = fActual.getUTCMonth() - fNace.getUTCMonth();
+  if (meses < 0 || (meses === 0 && fActual.getUTCDate() < fNace.getUTCDate())) edad -= 1;
+  return Math.max(0, edad);
 }
 
 function iniciales(nombre) {
@@ -197,6 +223,8 @@ module.exports = {
   mesDe,
   nombreMes,
   formatMoney,
+  agruparMiles,
+  calcularEdad,
   iniciales,
   normalizarTelefono,
   resumen,

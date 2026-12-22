@@ -1,9 +1,54 @@
 import React, { useEffect, useState } from "react";
-import { Alert, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { colors, radius } from "../theme";
 import { useStore } from "../store";
 import { Boton, Campo, Stepper } from "../components/ui";
 import * as notificaciones from "../notifications";
+
+function ListaEditable({ titulo, descripcion, placeholder, items, onCambiar }) {
+  const [nuevo, setNuevo] = useState("");
+
+  function agregar() {
+    const texto = nuevo.trim();
+    if (!texto) return;
+    if (!items.includes(texto)) onCambiar([...items, texto]);
+    setNuevo("");
+  }
+
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={estilos.nombre}>{titulo}</Text>
+      <Text style={estilos.desc}>{descripcion}</Text>
+      <View style={estilos.chips}>
+        {items.length === 0 ? (
+          <Text style={estilos.desc}>Sin elementos.</Text>
+        ) : (
+          items.map((item) => (
+            <View key={item} style={estilos.chip}>
+              <Text style={estilos.chipTexto}>{item}</Text>
+              <Pressable onPress={() => onCambiar(items.filter((x) => x !== item))} hitSlop={8}>
+                <Ionicons name="close" size={14} color={colors.muted} />
+              </Pressable>
+            </View>
+          ))
+        )}
+      </View>
+      <View style={estilos.agregarFila}>
+        <TextInput
+          value={nuevo}
+          onChangeText={setNuevo}
+          placeholder={placeholder}
+          placeholderTextColor={colors.muted}
+          style={estilos.agregarInput}
+          onSubmitEditing={agregar}
+          returnKeyType="done"
+        />
+        <Boton titulo="Agregar" icono="add" pequeno onPress={agregar} />
+      </View>
+    </View>
+  );
+}
 
 function hace(tiempo) {
   if (!tiempo) return "";
@@ -168,12 +213,39 @@ export function AjustesScreen() {
             <TextInput
               value={monto}
               onChangeText={setMonto}
-              keyboardType="decimal-pad"
+              keyboardType="numeric"
               style={estilos.montoInput}
               onEndEditing={guardarMonto}
             />
           </View>
         </View>
+        <View style={estilos.divisor} />
+        <View style={estilos.fila}>
+          <View style={{ flex: 1 }}>
+            <Text style={estilos.nombre}>Moneda</Text>
+            <Text style={estilos.desc}>Pesos colombianos, sin centavos</Text>
+          </View>
+          <Text style={estilos.moneda}>COP</Text>
+        </View>
+      </View>
+
+      <View style={estilos.card}>
+        <Text style={estilos.cardTitulo}>Categorías y sedes</Text>
+        <ListaEditable
+          titulo="Categorías"
+          descripcion="Aparecen como atajos al crear o editar un atleta."
+          placeholder="Ej. Sub-13"
+          items={data.ajustes.categorias || []}
+          onCambiar={(categorias) => acciones.guardarAjustes({ categorias })}
+        />
+        <View style={estilos.divisor} />
+        <ListaEditable
+          titulo="Sedes"
+          descripcion="Cada sede es un apartado en la pantalla de Atletas."
+          placeholder="Ej. Sede Centro"
+          items={data.ajustes.sedes || []}
+          onCambiar={(sedes) => acciones.guardarAjustes({ sedes })}
+        />
       </View>
 
       <View style={estilos.card}>
@@ -248,8 +320,8 @@ export function AjustesScreen() {
 
       <View style={estilos.card}>
         <Text style={estilos.cardTitulo}>Acerca de</Text>
-        <Text style={estilos.nombre}>RUSSAPP · versión 1.1.0</Text>
-        <Text style={estilos.desc}>Gestión de atletas y mensualidades para entrenadores de voleibol.</Text>
+        <Text style={estilos.nombre}>RUSSAPP · versión 1.2.0</Text>
+        <Text style={estilos.desc}>Gestión de atletas, sedes y mensualidades para entrenadores de voleibol.</Text>
       </View>
     </ScrollView>
   );
@@ -286,4 +358,28 @@ const estilos = StyleSheet.create({
   },
   montoPrefijo: { fontSize: 14, fontWeight: "800", color: colors.muted, marginRight: 4 },
   montoInput: { flex: 1, fontSize: 15, fontWeight: "800", color: colors.text, paddingVertical: 8 },
+  moneda: { fontSize: 13, fontWeight: "900", color: colors.primaryDeep },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceAlt,
+  },
+  chipTexto: { fontSize: 12.5, fontWeight: "700", color: colors.text },
+  agregarFila: { flexDirection: "row", alignItems: "center", gap: 8 },
+  agregarInput: {
+    flex: 1,
+    minHeight: 40,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    color: colors.text,
+    paddingHorizontal: 12,
+    fontSize: 13.5,
+  },
 });

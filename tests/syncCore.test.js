@@ -25,6 +25,19 @@ function estado(partes = {}) {
   return { version: 1, atletas: [], pagos: [], ajustes: { ...AJUSTES_POR_DEFECTO }, ...partes };
 }
 
+test("los ajustes por defecto usan pesos colombianos y traen categorías y sedes", () => {
+  const normal = normalizarEstado({ ajustes: {} });
+  assert.equal(normal.ajustes.moneda, "COP");
+  assert.deepEqual(normal.ajustes.categorias, ["Sub-12", "Sub-15", "Sub-17", "Sub-20", "Mayor"]);
+  assert.deepEqual(normal.ajustes.sedes, ["Juan Pablo II", "Palmar Nuevo"]);
+});
+
+test("las listas de ajustes se limpian: sin vacíos ni duplicados", () => {
+  const normal = normalizarEstado({ ajustes: { categorias: ["A", " A ", "", "B", 3], sedes: [] } });
+  assert.deepEqual(normal.ajustes.categorias, ["A", "B", "3"]);
+  assert.deepEqual(normal.ajustes.sedes, []);
+});
+
 test("normaliza updatedAt desde createdAt en datos viejos", () => {
   const normal = normalizarEstado(estado({ atletas: [atleta("a1")] }));
   assert.equal(normal.atletas[0].updatedAt, Date.parse("2026-01-01T00:00:00.000Z"));

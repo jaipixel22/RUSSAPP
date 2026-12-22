@@ -18,6 +18,7 @@ export function AtletasScreen({ onAbrirAtleta, onNueva }) {
   const hoy = hoyISO();
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("todas");
+  const [sedeFiltro, setSedeFiltro] = useState("todas");
 
   const conEstado = useMemo(
     () =>
@@ -41,17 +42,33 @@ export function AtletasScreen({ onAbrirAtleta, onNueva }) {
     [conEstado]
   );
 
+  const sedes = useMemo(() => {
+    const base = data.ajustes.sedes || [];
+    const extra = [...new Set(data.atletas.map((a) => a.sede).filter((s) => s && !base.includes(s)))];
+    return [...base, ...extra];
+  }, [data.ajustes.sedes, data.atletas]);
+
+  const porSede = useMemo(() => {
+    const conteo = {};
+    for (const { atleta } of conEstado) {
+      const clave = atleta.sede || "";
+      conteo[clave] = (conteo[clave] || 0) + 1;
+    }
+    return conteo;
+  }, [conEstado]);
+
   const lista = useMemo(
     () =>
       conEstado.filter(({ atleta, estado }) => {
         const texto = `${atleta.nombre} ${atleta.categoria || ""}`.toLowerCase();
         if (busqueda.trim() && !texto.includes(busqueda.trim().toLowerCase())) return false;
+        if (sedeFiltro !== "todas" && (atleta.sede || "") !== sedeFiltro) return false;
         if (filtro === "alDia") return estado.key === "alDia";
         if (filtro === "porVencer") return estado.key === "porVencer" || estado.key === "venceHoy";
         if (filtro === "deben") return estado.key === "vencido";
         return true;
       }),
-    [conEstado, busqueda, filtro]
+    [conEstado, busqueda, filtro, sedeFiltro]
   );
 
   return (
@@ -75,6 +92,27 @@ export function AtletasScreen({ onAbrirAtleta, onNueva }) {
             <Ionicons name="close-circle" size={17} color={colors.muted} />
           </Pressable>
         ) : null}
+      </View>
+
+      <View style={estilos.sedes}>
+        {[
+          { key: "todas", label: "Todas las sedes", total: conEstado.length },
+          ...sedes.map((s) => ({ key: s, label: s, total: porSede[s] || 0 })),
+        ].map((s) => {
+          const activo = sedeFiltro === s.key;
+          return (
+            <Pressable
+              key={s.key}
+              onPress={() => setSedeFiltro(s.key)}
+              style={[estilos.sede, activo && estilos.sedeActiva]}
+            >
+              <Ionicons name="location-outline" size={13} color={activo ? colors.primaryDeep : colors.muted} />
+              <Text style={[estilos.sedeTexto, activo && estilos.sedeTextoActivo]}>
+                {s.label} · {s.total}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       <View style={estilos.filtros}>
@@ -116,7 +154,7 @@ export function AtletasScreen({ onAbrirAtleta, onNueva }) {
                   {[atleta.categoria, `${formatMoney(atleta.mensualidad)}/mes`].filter(Boolean).join(" · ")}
                 </Text>
                 <Text style={[estilos.vence, { color: tonos[estado.tono].fg }]} numberOfLines={1}>
-                  Vence {formatFecha(atleta.vencimiento)}
+                  {atleta.sede ? `${atleta.sede} · ` : ""}Vence {formatFecha(atleta.vencimiento)}
                 </Text>
               </View>
               <View style={estilos.derecha}>
@@ -148,6 +186,21 @@ const estilos = StyleSheet.create({
     minHeight: 44,
   },
   buscadorInput: { flex: 1, fontSize: 13.5, color: colors.text, paddingVertical: 10 },
+  sedes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  sede: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  sedeActiva: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  sedeTexto: { fontSize: 12, fontWeight: "800", color: colors.muted },
+  sedeTextoActivo: { color: colors.primaryDeep },
   filtros: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   filtro: {
     paddingHorizontal: 12,

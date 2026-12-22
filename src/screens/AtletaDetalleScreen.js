@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius } from "../theme";
 import { useStore } from "../store";
 import { Avatar, Boton, Insignia, SeccionTitulo } from "../components/ui";
-import { estadoMensualidad, formatFecha, formatMoney, hoyISO, normalizarTelefono } from "../utils";
+import { calcularEdad, estadoMensualidad, formatFecha, formatMoney, hoyISO, normalizarTelefono } from "../utils";
 
 function MiniCard({ label, valor }) {
   return (
@@ -21,6 +21,7 @@ export function AtletaDetalleScreen({ atleta, onVolver, onEditar, onPagar, onEli
   const insets = useSafeAreaInsets();
   const hoy = hoyISO();
   const estado = estadoMensualidad(atleta.vencimiento, data.ajustes.diasAviso, hoy);
+  const edad = atleta.nacimiento ? calcularEdad(atleta.nacimiento, hoy) : null;
 
   const pagos = useMemo(
     () =>
@@ -81,6 +82,7 @@ export function AtletaDetalleScreen({ atleta, onVolver, onEditar, onPagar, onEli
         <Avatar nombre={atleta.nombre} tamano={64} />
         <Text style={estilos.nombreGrande}>{atleta.nombre}</Text>
         <View style={estilos.insignias}>
+          {atleta.sede ? <Insignia texto={atleta.sede} tono="violeta" /> : null}
           {atleta.categoria ? <Insignia texto={atleta.categoria} tono="azul" /> : null}
           <Insignia texto={estado.label} tono={estado.tono} />
         </View>
@@ -88,6 +90,15 @@ export function AtletaDetalleScreen({ atleta, onVolver, onEditar, onPagar, onEli
           <View style={estilos.tel}>
             <Ionicons name="call-outline" size={13} color={colors.muted} />
             <Text style={estilos.telTexto}>{atleta.telefono}</Text>
+          </View>
+        ) : null}
+        {atleta.nacimiento ? (
+          <View style={estilos.tel}>
+            <Ionicons name="calendar-outline" size={13} color={colors.muted} />
+            <Text style={estilos.telTexto}>
+              {formatFecha(atleta.nacimiento)}
+              {edad != null ? ` · ${edad} ${edad === 1 ? "año" : "años"}` : ""}
+            </Text>
           </View>
         ) : null}
       </View>

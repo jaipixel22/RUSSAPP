@@ -58,6 +58,23 @@ test("formatFecha y nombreMes en español", () => {
   assert.equal(U.nombreMes("2026-12"), "Diciembre 2026");
 });
 
+test("formatMoney usa pesos colombianos por defecto", () => {
+  assert.equal(U.formatMoney(50000), "$ 50.000");
+  assert.equal(U.formatMoney(1234567), "$ 1.234.567");
+  assert.equal(U.formatMoney(0), "$ 0");
+  assert.equal(U.formatMoney(-2500), "-$ 2.500");
+  assert.equal(U.formatMoney(50000.6), "$ 50.001");
+  assert.equal(U.formatMoney("80000"), "$ 80.000");
+});
+
+test("calcularEdad cuenta años cumplidos", () => {
+  assert.equal(U.calcularEdad("2008-05-14", "2026-05-13"), 17);
+  assert.equal(U.calcularEdad("2008-05-14", "2026-05-14"), 18);
+  assert.equal(U.calcularEdad("2008-05-14", "2026-12-21"), 18);
+  assert.equal(U.calcularEdad("", "2026-12-21"), null);
+  assert.equal(U.calcularEdad("2027-01-01", "2026-12-21"), null);
+});
+
 test("iniciales y normalizarTelefono", () => {
   assert.equal(U.iniciales("María Pérez"), "MP");
   assert.equal(U.iniciales("Valentina"), "V");
