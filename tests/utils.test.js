@@ -85,6 +85,25 @@ test("calcularEdad cuenta años cumplidos", () => {
   assert.equal(U.calcularEdad("2027-01-01", "2026-12-21"), null);
 });
 
+test("categoriaPorEdad adapta la categoría U- según la edad", () => {
+  assert.equal(U.categoriaPorEdad(7), "U-9");
+  assert.equal(U.categoriaPorEdad(8), "U-9");
+  assert.equal(U.categoriaPorEdad(9), "U-11");
+  assert.equal(U.categoriaPorEdad(10), "U-11");
+  assert.equal(U.categoriaPorEdad(11), "U-13");
+  assert.equal(U.categoriaPorEdad(14), "U-15");
+  assert.equal(U.categoriaPorEdad(16), "U-17");
+  assert.equal(U.categoriaPorEdad(18), "U-19");
+  assert.equal(U.categoriaPorEdad(19), "");
+  assert.equal(U.categoriaPorEdad(null), "");
+});
+
+test("categoriaPorNacimiento sale de la fecha de nacimiento", () => {
+  assert.equal(U.categoriaPorNacimiento("2013-03-10", "2026-12-21"), "U-15");
+  assert.equal(U.categoriaPorNacimiento("2011-08-01", "2026-12-21"), "U-17");
+  assert.equal(U.categoriaPorNacimiento("", "2026-12-21"), "");
+});
+
 test("iniciales y normalizarTelefono", () => {
   assert.equal(U.iniciales("María Pérez"), "MP");
   assert.equal(U.iniciales("Valentina"), "V");

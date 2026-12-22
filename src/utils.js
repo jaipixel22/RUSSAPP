@@ -169,6 +169,34 @@ function calcularEdad(nacimiento, hoy = hoyISO()) {
   return Math.max(0, edad);
 }
 
+// Categorías por edad para voleibol formativo: la primera cuyo límite supera la edad.
+const CATEGORIAS_EDAD = [
+  { limite: 9, categoria: "U-9" },
+  { limite: 11, categoria: "U-11" },
+  { limite: 13, categoria: "U-13" },
+  { limite: 15, categoria: "U-15" },
+  { limite: 17, categoria: "U-17" },
+  { limite: 19, categoria: "U-19" },
+];
+
+/**
+ * Categoría sugerida a partir de la edad (U-9 … U-19).
+ * Devuelve "" si no hay edad o si ya es mayor de la última categoría.
+ */
+function categoriaPorEdad(edad) {
+  if (edad == null || !Number.isFinite(Number(edad))) return "";
+  const anios = Number(edad);
+  for (const { limite, categoria } of CATEGORIAS_EDAD) {
+    if (anios < limite) return categoria;
+  }
+  return "";
+}
+
+/** Categoría sugerida directamente desde la fecha de nacimiento (YYYY-MM-DD). */
+function categoriaPorNacimiento(nacimiento, hoy = hoyISO()) {
+  return categoriaPorEdad(calcularEdad(nacimiento, hoy));
+}
+
 function iniciales(nombre) {
   return String(nombre || "?")
     .trim()
@@ -238,6 +266,8 @@ module.exports = {
   formatMoney,
   agruparMiles,
   calcularEdad,
+  categoriaPorEdad,
+  categoriaPorNacimiento,
   iniciales,
   normalizarTelefono,
   resumen,

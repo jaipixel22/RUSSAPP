@@ -7,7 +7,9 @@
 
 const COLECCIONES = ["atletas", "pagos"];
 
-const CATEGORIAS_POR_DEFECTO = ["Sub-12", "Sub-15", "Sub-17", "Sub-20", "Mayor"];
+const CATEGORIAS_POR_DEFECTO = ["U-9", "U-11", "U-13", "U-15", "U-17", "U-19"];
+// Lista anterior: se migra sola para que los equipos que ya la tenían vean las U-.
+const CATEGORIAS_ANTERIORES = ["Sub-12", "Sub-15", "Sub-17", "Sub-20", "Mayor"];
 const SEDES_POR_DEFECTO = ["Juan Pablo II", "Palmar Nuevo"];
 
 const AJUSTES_POR_DEFECTO = {
@@ -78,12 +80,21 @@ function normalizarLista(lista, porDefecto) {
   return resultado;
 }
 
+function mismoContenido(a, b) {
+  return a.length === b.length && a.every((item, indice) => item === b[indice]);
+}
+
+/** Si el equipo todavía tiene la lista vieja tal cual, se pasa a las categorías U-. */
+function migrarCategorias(lista) {
+  return mismoContenido(lista, CATEGORIAS_ANTERIORES) ? [...CATEGORIAS_POR_DEFECTO] : lista;
+}
+
 function normalizarAjustes(ajustes) {
   const valor = esObjeto(ajustes) ? ajustes : {};
   return {
     ...AJUSTES_POR_DEFECTO,
     ...valor,
-    categorias: normalizarLista(valor.categorias, CATEGORIAS_POR_DEFECTO),
+    categorias: migrarCategorias(normalizarLista(valor.categorias, CATEGORIAS_POR_DEFECTO)),
     sedes: normalizarLista(valor.sedes, SEDES_POR_DEFECTO),
     updatedAt: Number(valor.updatedAt) || 0,
   };

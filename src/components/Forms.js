@@ -5,6 +5,7 @@ import { colors, radius } from "../theme";
 import { useStore } from "../store";
 import {
   calcularEdad,
+  categoriaPorNacimiento,
   estadoMensualidad,
   formatFecha,
   formatMoney,
@@ -54,7 +55,7 @@ export function AtletaForm({ visible, atleta, onClose }) {
     if (atleta) {
       setNombre(atleta.nombre || "");
       setTelefono(atleta.telefono || "");
-      setCategoria(atleta.categoria || "");
+      setCategoria(atleta.categoria || categoriaPorNacimiento(atleta.nacimiento || ""));
       setSede(atleta.sede || "");
       setNacimiento(atleta.nacimiento || "");
       setMensualidad(String(atleta.mensualidad ?? ""));
@@ -75,7 +76,14 @@ export function AtletaForm({ visible, atleta, onClose }) {
 
   const estado = estadoMensualidad(vencimiento, data.ajustes.diasAviso, hoy);
   const edad = nacimiento ? calcularEdad(nacimiento) : null;
+  const categoriaSugerida = nacimiento ? categoriaPorNacimiento(nacimiento) : "";
   const opcionEstado = estado.key === "alDia" ? "Al día" : "Debe";
+
+  function cambiarNacimiento(valor) {
+    setNacimiento(valor);
+    const sugerida = valor ? categoriaPorNacimiento(valor) : "";
+    if (sugerida) setCategoria(sugerida);
+  }
 
   function elegirEstado(opcion) {
     if (opcion === "Al día") {
@@ -95,7 +103,7 @@ export function AtletaForm({ visible, atleta, onClose }) {
     const datos = {
       nombre: nombre.trim(),
       telefono: telefono.trim(),
-      categoria: categoria.trim(),
+      categoria: categoria.trim() || categoriaPorNacimiento(nacimiento),
       sede: sede.trim(),
       nacimiento,
       mensualidad: monto,
@@ -135,7 +143,7 @@ export function AtletaForm({ visible, atleta, onClose }) {
       <SelectorFecha
         etiqueta="Fecha de nacimiento (opcional)"
         valor={nacimiento}
-        onChange={setNacimiento}
+        onChange={cambiarNacimiento}
         min="1900-01-01"
         max={hoy}
         placeholder="Elegir fecha"
@@ -146,9 +154,16 @@ export function AtletaForm({ visible, atleta, onClose }) {
             : "Se toca el calendario, no se escribe a mano."
         }
       />
-      <Campo etiqueta="Categoría / equipo" placeholder="Ej. Sub-17" value={categoria} onChangeText={setCategoria} />
+      <Campo etiqueta="Categoría / equipo" placeholder="Ej. U-15" value={categoria} onChangeText={setCategoria} />
       {categorias.length > 0 ? (
         <Chips opciones={categorias} valor={categoria} onElegir={setCategoria} estilo={{ marginTop: -6, marginBottom: 14 }} />
+      ) : null}
+      {categoriaSugerida ? (
+        <Text style={[estilos.ayuda, { marginTop: -8, marginBottom: 14 }]}>
+          {categoria === categoriaSugerida
+            ? `Categoría ${categoriaSugerida} elegida sola por la fecha de nacimiento.`
+            : `Por su edad le corresponde ${categoriaSugerida}.`}
+        </Text>
       ) : null}
       <Text style={estilos.etiqueta}>Sede</Text>
       {sedes.length > 0 ? (

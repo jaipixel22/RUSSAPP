@@ -28,8 +28,15 @@ function estado(partes = {}) {
 test("los ajustes por defecto usan pesos colombianos y traen categorías y sedes", () => {
   const normal = normalizarEstado({ ajustes: {} });
   assert.equal(normal.ajustes.moneda, "COP");
-  assert.deepEqual(normal.ajustes.categorias, ["Sub-12", "Sub-15", "Sub-17", "Sub-20", "Mayor"]);
+  assert.deepEqual(normal.ajustes.categorias, ["U-9", "U-11", "U-13", "U-15", "U-17", "U-19"]);
   assert.deepEqual(normal.ajustes.sedes, ["Juan Pablo II", "Palmar Nuevo"]);
+});
+
+test("la lista vieja de categorías se migra sola a las U-", () => {
+  const vieja = normalizarEstado({ ajustes: { categorias: ["Sub-12", "Sub-15", "Sub-17", "Sub-20", "Mayor"] } });
+  assert.deepEqual(vieja.ajustes.categorias, ["U-9", "U-11", "U-13", "U-15", "U-17", "U-19"]);
+  const propia = normalizarEstado({ ajustes: { categorias: ["Infantil", "Juvenil"] } });
+  assert.deepEqual(propia.ajustes.categorias, ["Infantil", "Juvenil"]);
 });
 
 test("las listas de ajustes se limpian: sin vacíos ni duplicados", () => {

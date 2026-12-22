@@ -4,7 +4,7 @@ App de gestión para entrenadores de voleibol: controla a tus atletas, sus mensu
 
 ## Qué hace
 
-- **Atletas**: altas, edición y baja con nombre, teléfono (WhatsApp), fecha de nacimiento elegida en calendario (con edad calculada), categoría/equipo, sede, mensualidad y vencimiento. Al crear una atleta se elige si debe o ya pagó: la app no asume que pagó.
+- **Atletas**: altas, edición y baja con nombre, teléfono (WhatsApp), fecha de nacimiento elegida en calendario (con edad calculada), categoría/equipo (U-9 a U-19: se elige sola según la fecha de nacimiento), sede, mensualidad y vencimiento. Al crear una atleta se elige si debe o ya pagó: la app no asume que pagó.
 - **Formularios cómodos**: el botón de guardar queda fijo abajo y el teclado no tapa los campos; la hoja se adapta al tamaño de la pantalla.
 - **Sedes**: apartados separados por sede (por defecto *Juan Pablo II* y *Palmar Nuevo*) con filtro y conteo por sede en la lista de atletas.
 - **Mensualidades**: cada atleta tiene una fecha de vencimiento; la app calcula cuántos días le quedan y si está al día, por vencer o en deuda.
