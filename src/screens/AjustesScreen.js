@@ -1,14 +1,44 @@
 import React, { useEffect, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { colors, radius } from "../theme";
 import { useStore } from "../store";
-import { Boton, Stepper } from "../components/ui";
+import { Boton, Campo, Stepper } from "../components/ui";
 import * as notificaciones from "../notifications";
 
+function hace(tiempo) {
+  if (!tiempo) return "";
+  const segundos = Math.max(0, Math.round((Date.now() - tiempo) / 1000));
+  if (segundos < 60) return `hace ${segundos} s`;
+  const minutos = Math.round(segundos / 60);
+  if (minutos < 60) return `hace ${minutos} min`;
+  const horas = Math.round(minutos / 60);
+  if (horas < 24) return `hace ${horas} h`;
+  return `hace ${Math.round(horas / 24)} d`;
+}
+
+function textoEstado(sync) {
+  const { estado, ultimaSync, error } = sync;
+  if (estado === "sincronizando") return "Sincronizando…";
+  if (estado === "ok") return `Conectado · última sincronización ${hace(ultimaSync)}`;
+  if (estado === "error") {
+    return `Sin conexión: ${error}${ultimaSync ? ` · última ${hace(ultimaSync)}` : ""}`;
+  }
+  return "Escribe la URL y el código, y pulsa «Guardar y conectar».";
+}
+
+function colorEstado(sync) {
+  if (sync.estado === "ok") return colors.green;
+  if (sync.estado === "error") return colors.red;
+  if (sync.estado === "sincronizando") return colors.amber;
+  return colors.muted;
+}
+
 export function AjustesScreen() {
-  const { data, acciones } = useStore();
+  const { data, acciones, sync } = useStore();
   const [monto, setMonto] = useState(String(data.ajustes.montoSugerido ?? ""));
   const [permiso, setPermiso] = useState(null);
+  const [urlSync, setUrlSync] = useState(sync.config?.url || "");
+  const [codigoSync, setCodigoSync] = useState(sync.config?.codigo || "");
 
   useEffect(() => {
     notificaciones.permisoActual().then(setPermiso);
@@ -49,6 +79,44 @@ export function AjustesScreen() {
         { text: "Borrar todo", style: "destructive", onPress: () => acciones.borrarDatos() },
       ]
     );
+  }
+
+  function conectar() {
+    const url = String(urlSync).trim().replace(/\/+$/, "");
+    const codigo = String(codigoSync).trim();
+    if (!/^https?:\/\/.+/i.test(url)) {
+      Alert.alert("URL inválida", "Escribe la dirección del servidor, por ejemplo https://russapp-sync.onrender.com");
+      return;
+    }
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{5,63}$/.test(codigo)) {
+      Alert.alert(
+        "Código inválido",
+        "Usa al menos 6 letras, números, - o _. Debe ser el mismo código en los dos teléfonos."
+      );
+      return;
+    }
+    setUrlSync(url);
+    setCodigoSync(codigo);
+    sync.guardarConfig({ url, codigo, activo: true });
+  }
+
+  async function compartir() {
+    const config = sync.config || {};
+    if (!config.url || !config.codigo) {
+      Alert.alert("Sin configuración", "Primero escribe la URL y el código, y pulsa «Guardar y conectar».");
+      return;
+    }
+    try {
+      await Share.share({
+        message:
+          `RUSSAPP · conexión del equipo\n` +
+          `Servidor: ${config.url}\n` +
+          `Código: ${config.codigo}\n\n` +
+          `En el otro teléfono: abre RUSSAPP → Ajustes → Sincronización entre teléfonos y pega estos datos.`,
+      });
+    } catch (error) {
+      // El usuario canceló el compartir.
+    }
   }
 
   return (
@@ -109,11 +177,66 @@ export function AjustesScreen() {
       </View>
 
       <View style={estilos.card}>
+        <Text style={estilos.cardTitulo}>Sincronización entre teléfonos</Text>
+        <Text style={estilos.desc}>
+          Conecta el teléfono del entrenador y el de recepción con la misma URL y el mismo código. Los cambios
+          aparecen en segundos en ambos.
+        </Text>
+        <Campo
+          etiqueta="URL del servidor"
+          value={urlSync}
+          onChangeText={setUrlSync}
+          placeholder="https://russapp-sync.onrender.com"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+        />
+        <Campo
+          etiqueta="Código del equipo"
+          value={codigoSync}
+          onChangeText={setCodigoSync}
+          placeholder="ej. russ-voleibol-2026"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <Boton titulo="Guardar y conectar" icono="link-outline" onPress={conectar} />
+        <View style={estilos.fila}>
+          <Boton
+            titulo="Sincronizar ahora"
+            variante="suave"
+            icono="sync-outline"
+            pequeno
+            onPress={() => sync.sincronizarAhora({ url: urlSync, codigo: codigoSync, activo: true })}
+            estilo={{ flex: 1 }}
+          />
+          <Boton titulo="Compartir" variante="claro" icono="share-outline" pequeno onPress={compartir} estilo={{ flex: 1 }} />
+        </View>
+        <View style={estilos.fila}>
+          <View style={{ flex: 1 }}>
+            <Text style={estilos.nombre}>Sincronización activa</Text>
+            <Text style={estilos.desc}>Pausa la conexión sin borrar la configuración</Text>
+          </View>
+          <Switch
+            value={sync.config?.activo !== false}
+            onValueChange={(valor) => sync.guardarConfig({ activo: valor })}
+            trackColor={{ false: "#CBD5E1", true: colors.primary }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+        <View style={estilos.estadoFila}>
+          <View style={[estilos.punto, { backgroundColor: colorEstado(sync.estado) }]} />
+          <Text style={estilos.estadoTexto}>{textoEstado(sync.estado)}</Text>
+        </View>
+      </View>
+
+      <View style={estilos.card}>
         <Text style={estilos.cardTitulo}>Datos</Text>
         <Text style={estilos.desc}>
           {data.atletas.length} atletas · {data.pagos.length} pagos registrados
         </Text>
-        <Text style={estilos.desc}>Todo se guarda únicamente en este teléfono.</Text>
+        <Text style={estilos.desc}>
+          Se guarda en este teléfono; con la sincronización activa, también en los teléfonos del equipo.
+        </Text>
         <Boton
           titulo="Borrar todos los datos"
           variante="peligro"
@@ -125,7 +248,7 @@ export function AjustesScreen() {
 
       <View style={estilos.card}>
         <Text style={estilos.cardTitulo}>Acerca de</Text>
-        <Text style={estilos.nombre}>RUSSAPP · versión 1.0.0</Text>
+        <Text style={estilos.nombre}>RUSSAPP · versión 1.1.0</Text>
         <Text style={estilos.desc}>Gestión de atletas y mensualidades para entrenadores de voleibol.</Text>
       </View>
     </ScrollView>
@@ -150,6 +273,9 @@ const estilos = StyleSheet.create({
   desc: { fontSize: 12, color: colors.muted, marginTop: 1, lineHeight: 17 },
   divisor: { height: 1, backgroundColor: colors.border },
   avisoPermiso: { fontSize: 11.5, color: colors.amber, fontWeight: "700" },
+  estadoFila: { flexDirection: "row", alignItems: "center", gap: 7 },
+  punto: { width: 9, height: 9, borderRadius: 5 },
+  estadoTexto: { flex: 1, fontSize: 12, color: colors.muted, fontWeight: "700", lineHeight: 17 },
   montoBox: {
     flexDirection: "row",
     alignItems: "center",

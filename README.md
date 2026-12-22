@@ -10,9 +10,9 @@ App de gestión para entrenadores de voleibol: controla a tus atletas, sus mensu
 - **Avisos**: resumen de quiénes están por vencer o deben, con cobro rápido.
 - **Notificaciones**: recordatorios locales para el entrenador (días antes, el día del vencimiento y un día después).
 - **WhatsApp**: mensaje prellenado para recordarle el pago a la atleta.
-- **Ajustes**: días de aviso, mensualidad sugerida y borrado de datos.
+- **Ajustes**: días de aviso, mensualidad sugerida, sincronización entre teléfonos y borrado de datos.
 
-Todo funciona sin conexión y sin backend: los datos se guardan únicamente en el teléfono.
+Funciona sin conexión: los datos se guardan en el teléfono. Si quieres, puedes conectar dos o más teléfonos (entrenador y recepción) a un pequeño servidor de sincronización para que todos vean los mismos atletas, pagos y deudas en segundos.
 
 ## Desarrollo
 
@@ -25,11 +25,42 @@ npm start
 
 Abre el proyecto con Expo Go en el teléfono. La app funciona sin internet después de la primera carga.
 
-Pruebas de la lógica (fechas, vencimientos, resumen):
+Pruebas de la lógica (fechas, vencimientos, resumen, sincronización y servidor):
 
 ```bash
 npm test
 ```
+
+## Sincronización entre teléfonos
+
+La app puede funcionar sola (cada teléfono con sus datos) o sincronizada entre varios teléfonos: el del entrenador anota un pago y el de recepción lo ve en segundos, y viceversa.
+
+**En la app**: Ajustes → *Sincronización entre teléfonos*. Escribe la URL del servidor y un código de equipo (el mismo en todos los teléfonos). El botón *Compartir* manda esos datos al otro teléfono por WhatsApp.
+
+**El servidor** está en `server/` y no tiene dependencias:
+
+```bash
+node server/server.js          # http://localhost:8787
+```
+
+Variables opcionales: `PORT` (por defecto `8787`) y `DATA_DIR` (por defecto `server/data`).
+
+### Desplegarlo para usarlo desde cualquier lugar
+
+La app guarda una copia completa en cada teléfono, así que el servidor es solo el punto de encuentro: si se reinicia vacío, el próximo teléfono que sincronice lo repuebla con todo el historial.
+
+Con [Render](https://render.com) (plan gratuito) alcanza con conectar este repositorio y usar el `render.yaml` incluido, o crear un *Web Service* con:
+
+- Start command: `node server/server.js`
+- Health check: `/api/health`
+
+Funciona igual en Railway, Fly.io o cualquier máquina con Node.
+
+### Cómo se fusionan los datos
+
+- Cada registro tiene `updatedAt`; gana el cambio más reciente y los empates se resuelven de forma determinista, para que los teléfonos converjan siempre.
+- Las eliminaciones viajan como *tombstones* (`deleted: true`), así un teléfono desconectado no resucita atletas borradas.
+- El código de equipo es compartido y actúa como contraseña: usa uno largo y no lo publiques. Conviene que los teléfonos tengan la hora en automático.
 
 ## Generar un APK
 
@@ -79,7 +110,7 @@ El APK está firmado con la clave de depuración de Android: sirve para instalar
 
 ## Datos
 
-- Los atletas y pagos se guardan en almacenamiento local del teléfono.
+- Los atletas y pagos se guardan en almacenamiento local del teléfono (y se replican en los demás teléfonos conectados al mismo servidor).
 - El número de WhatsApp debe incluir el código de país (ej. `+58 412 1234567`).
 - Al registrar un pago: si la mensualidad sigue vigente se extiende desde el vencimiento; si ya venció se extiende desde la fecha del pago.
 
@@ -87,12 +118,14 @@ El APK está firmado con la clave de depuración de Android: sirve para instalar
 
 ```text
 App.js                      navegación, pestañas y modales
-src/store.js                estado global y persistencia (AsyncStorage)
+src/store.js                estado global, persistencia y sincronización
 src/notifications.js        recordatorios locales (expo-notifications)
 src/utils.js                fechas, dinero y estados de mensualidad (probado con node --test)
 src/components/             UI reutilizable, formularios y barra de pestañas
 src/screens/                Inicio, Atletas, Detalle, Pagos y Ajustes
-tests/                      pruebas de la lógica pura
+shared/syncCore.js          fusión de datos compartida entre la app y el servidor
+server/                     servidor de sincronización (Node puro, sin dependencias)
+tests/                      pruebas de la lógica pura y del servidor
 ```
 
 ## Stack
@@ -100,4 +133,4 @@ tests/                      pruebas de la lógica pura
 - Expo SDK 58 + React Native
 - AsyncStorage para los datos
 - expo-notifications para los recordatorios
-- Sin backend, sin cuentas y sin internet
+- Servidor de sincronización opcional: Node puro, sin dependencias

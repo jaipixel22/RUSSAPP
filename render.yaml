@@ -1,0 +1,13 @@
+# Despliegue gratuito del servidor de sincronización de RUSSAPP en Render.
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: russapp-sync
+    runtime: node
+    plan: free
+    startCommand: node server/server.js
+    buildCommand: echo "sin-dependencias"
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
