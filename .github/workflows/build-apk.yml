@@ -12,6 +12,8 @@ on:
       - "package.json"
       - "package-lock.json"
       - "src/**"
+      - "shared/**"
+      - "scripts/**"
       - "assets/**"
       - "tests/**"
       - ".github/workflows/build-apk.yml"
@@ -57,6 +59,21 @@ jobs:
           CI: "1"
           EXPO_NO_TELEMETRY: "1"
 
+      - name: Configure APK signing
+        env:
+          RUSSAPP_KEYSTORE_BASE64: ${{ secrets.RUSSAPP_KEYSTORE_BASE64 }}
+          RUSSAPP_STORE_PASSWORD: ${{ secrets.RUSSAPP_STORE_PASSWORD }}
+          RUSSAPP_KEY_ALIAS: ${{ secrets.RUSSAPP_KEY_ALIAS }}
+          RUSSAPP_KEY_PASSWORD: ${{ secrets.RUSSAPP_KEY_PASSWORD }}
+        run: |
+          if [ -z "$RUSSAPP_KEYSTORE_BASE64" ]; then
+            echo "::warning::Sin clave de firma; el APK se firmará con la clave de depuración."
+            exit 0
+          fi
+          echo "$RUSSAPP_KEYSTORE_BASE64" | base64 -d > android/app/russapp.keystore
+          export RUSSAPP_STORE_FILE="russapp.keystore"
+          node scripts/configurar-firma.js
+
       - name: Build release APK
         working-directory: android
         run: |
@@ -65,6 +82,9 @@ jobs:
         env:
           CI: "1"
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
+          RUSSAPP_STORE_PASSWORD: ${{ secrets.RUSSAPP_STORE_PASSWORD }}
+          RUSSAPP_KEY_ALIAS: ${{ secrets.RUSSAPP_KEY_ALIAS }}
+          RUSSAPP_KEY_PASSWORD: ${{ secrets.RUSSAPP_KEY_PASSWORD }}
 
       - name: Prepare APK
         run: |
@@ -88,7 +108,7 @@ jobs:
             APK de prueba de RUSSAPP.
 
             - Generado automáticamente desde el commit `${{ github.sha }}`.
-            - Firmado con la clave de depuración de Android.
+            - Firmado con la clave fija de RUSSAPP, así las actualizaciones se instalan encima sin borrar los datos.
             - Para instalar: descarga el APK y permite la instalación desde origen desconocido.
             - No usar este APK para publicar en Play Store; para eso genera un AAB firmado.
           files: russapp.apk

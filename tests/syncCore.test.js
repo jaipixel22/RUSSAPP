@@ -134,3 +134,25 @@ test("descarta registros inválidos y duplicados internos", () => {
   assert.equal(normal.atletas.length, 1);
   assert.equal(normal.atletas[0].updatedAt, 300);
 });
+
+test("un respaldo exportado se restaura sin perder nada", () => {
+  const original = estado({
+    atletas: [atleta("a1", { updatedAt: 100 }), atleta("a2", { updatedAt: 200 })],
+    pagos: [{ id: "p1", atletaId: "a1", monto: 20, updatedAt: 150 }],
+    ajustes: { ...AJUSTES_POR_DEFECTO, montoSugerido: 60000, updatedAt: 300 },
+  });
+  const respaldo = estadoVisible(original);
+  const restaurado = mergeEstado(estado(), JSON.parse(JSON.stringify(respaldo)));
+  assert.equal(restaurado.atletas.length, 2);
+  assert.equal(restaurado.pagos.length, 1);
+  assert.equal(restaurado.ajustes.montoSugerido, 60000);
+  assert.ok(iguales(restaurado, normalizarEstado(original)));
+});
+
+test("restaurar un respaldo no borra lo que ya existe en el teléfono", () => {
+  const actual = estado({ atletas: [atleta("a1", { nombre: "Actual", updatedAt: 500 })] });
+  const respaldo = estado({ atletas: [atleta("a1", { nombre: "Viejo", updatedAt: 100 }), atleta("a2", { updatedAt: 100 })] });
+  const restaurado = mergeEstado(actual, respaldo);
+  assert.equal(restaurado.atletas.length, 2);
+  assert.equal(restaurado.atletas.find((a) => a.id === "a1").nombre, "Actual");
+});

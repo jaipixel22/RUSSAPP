@@ -109,13 +109,21 @@ export function AtletaDetalleScreen({ atleta, onVolver, onEditar, onPagar, onEli
             {estado.dias === 0 ? "Hoy" : Math.abs(estado.dias)}
           </Text>
           <Text style={estilos.diasLabel}>
-            {estado.dias === 0 ? "vence la mensualidad" : estado.dias < 0 ? "días vencida" : Math.abs(estado.dias) === 1 ? "día restante" : "días restantes"}
+            {estado.dias === 0
+              ? "vence la mensualidad"
+              : estado.dias < 0
+                ? Math.abs(estado.dias) === 1
+                  ? "día de deuda"
+                  : "días de deuda"
+                : Math.abs(estado.dias) === 1
+                  ? "día restante"
+                  : "días restantes"}
           </Text>
         </View>
         <View style={{ flex: 1, alignItems: "flex-end", gap: 3 }}>
-          <Text style={estilos.diasFecha}>Próximo vencimiento</Text>
+          <Text style={estilos.diasFecha}>{estado.dias < 0 ? "Venció el" : estado.dias === 0 ? "Vence el" : "Pagó hasta el"}</Text>
           <Text style={estilos.diasFechaValor}>{formatFecha(atleta.vencimiento)}</Text>
-          <Text style={estilos.diasAyuda}>Al registrar el pago se extiende un mes.</Text>
+          <Text style={estilos.diasAyuda}>{formatMoney(atleta.mensualidad)} por mes</Text>
         </View>
       </View>
 
@@ -124,7 +132,7 @@ export function AtletaDetalleScreen({ atleta, onVolver, onEditar, onPagar, onEli
         <MiniCard label="Pagado en total" valor={formatMoney(totalPagado)} />
       </View>
 
-      <Boton titulo="Registrar pago" icono="cash-outline" onPress={onPagar} />
+      <Boton titulo="Cobrar mensualidad" icono="cash-outline" onPress={onPagar} />
       <View style={estilos.filaBotones}>
         <Boton titulo="WhatsApp" icono="logo-whatsapp" variante="verde" onPress={recordarPorWhatsApp} estilo={{ flex: 1 }} />
         <Boton titulo="Editar" icono="create-outline" variante="claro" onPress={onEditar} estilo={{ flex: 1 }} />

@@ -237,6 +237,9 @@ export function StoreProvider({ children }) {
           };
         });
       },
+      importarRespaldo(estado) {
+        actualizar((d) => mergeEstado(d, estado));
+      },
       guardarAjustes(cambios) {
         const ahora = Date.now();
         actualizar((d) => ({ ...d, ajustes: { ...d.ajustes, ...cambios, updatedAt: ahora } }));

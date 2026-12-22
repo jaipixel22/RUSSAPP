@@ -3,8 +3,9 @@ import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInpu
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius } from "../theme";
 import { useStore } from "../store";
-import { Boton, Campo, Stepper } from "../components/ui";
+import { Boton, Campo, Hoja, Stepper } from "../components/ui";
 import * as notificaciones from "../notifications";
+import { APP_VERSION } from "../version";
 
 function ListaEditable({ titulo, descripcion, placeholder, items, onCambiar }) {
   const [nuevo, setNuevo] = useState("");
@@ -84,6 +85,7 @@ export function AjustesScreen() {
   const [permiso, setPermiso] = useState(null);
   const [urlSync, setUrlSync] = useState(sync.config?.url || "");
   const [codigoSync, setCodigoSync] = useState(sync.config?.codigo || "");
+  const [respaldo, setRespaldo] = useState({ visible: false, modo: "exportar", texto: "" });
 
   useEffect(() => {
     notificaciones.permisoActual().then(setPermiso);
@@ -162,6 +164,58 @@ export function AjustesScreen() {
     } catch (error) {
       // El usuario canceló el compartir.
     }
+  }
+
+  function abrirExportar() {
+    const paquete = {
+      app: "RUSSAPP",
+      version: APP_VERSION,
+      exportadoEn: new Date().toISOString(),
+      datos: data,
+    };
+    setRespaldo({ visible: true, modo: "exportar", texto: JSON.stringify(paquete, null, 2) });
+  }
+
+  function abrirImportar() {
+    setRespaldo({ visible: true, modo: "importar", texto: "" });
+  }
+
+  async function compartirRespaldo() {
+    try {
+      await Share.share({ message: respaldo.texto });
+    } catch (error) {
+      // El usuario canceló el compartir.
+    }
+  }
+
+  function restaurarRespaldo() {
+    let paquete;
+    try {
+      paquete = JSON.parse(respaldo.texto);
+    } catch (error) {
+      Alert.alert("Respaldo inválido", "El texto pegado no es un respaldo de RUSSAPP. Cópialo completo e intenta de nuevo.");
+      return;
+    }
+    const datos = paquete && paquete.datos ? paquete.datos : paquete;
+    if (!datos || !Array.isArray(datos.atletas) || !Array.isArray(datos.pagos)) {
+      Alert.alert("Respaldo inválido", "Ese texto no contiene atletas ni pagos de RUSSAPP.");
+      return;
+    }
+    Alert.alert(
+      "Restaurar respaldo",
+      `Se agregarán ${datos.atletas.length} atletas y ${datos.pagos.length} pagos a este teléfono. Lo que ya tienes no se borra.`,
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Restaurar",
+          onPress: () => {
+            acciones.importarRespaldo(datos);
+            setRespaldo((actual) => ({ ...actual, visible: false }));
+            Alert.alert("Listo", "Respaldo restaurado. Si tienes sincronización activa, también llegará al otro teléfono.");
+          },
+        },
+      ]
+    );
   }
 
   return (
@@ -314,6 +368,24 @@ export function AjustesScreen() {
         <Text style={estilos.desc}>
           Se guarda en este teléfono; con la sincronización activa, también en los teléfonos del equipo.
         </Text>
+        <View style={estilos.fila}>
+          <Boton
+            titulo="Exportar respaldo"
+            variante="suave"
+            icono="share-outline"
+            pequeno
+            onPress={abrirExportar}
+            estilo={{ flex: 1 }}
+          />
+          <Boton
+            titulo="Importar respaldo"
+            variante="claro"
+            icono="download-outline"
+            pequeno
+            onPress={abrirImportar}
+            estilo={{ flex: 1 }}
+          />
+        </View>
         <Boton
           titulo="Borrar todos los datos"
           variante="peligro"
@@ -325,9 +397,38 @@ export function AjustesScreen() {
 
       <View style={estilos.card}>
         <Text style={estilos.cardTitulo}>Acerca de</Text>
-        <Text style={estilos.nombre}>RUSSAPP · versión 1.3.0</Text>
+        <Text style={estilos.nombre}>RUSSAPP · versión {APP_VERSION}</Text>
         <Text style={estilos.desc}>Gestión de atletas, sedes y mensualidades para entrenadores de voleibol.</Text>
       </View>
+
+      <Hoja
+        visible={respaldo.visible}
+        onClose={() => setRespaldo((actual) => ({ ...actual, visible: false }))}
+        titulo={respaldo.modo === "exportar" ? "Exportar respaldo" : "Importar respaldo"}
+        footer={
+          respaldo.modo === "exportar" ? (
+            <Boton titulo="Compartir respaldo" icono="share-outline" onPress={compartirRespaldo} />
+          ) : (
+            <Boton titulo="Restaurar respaldo" icono="download-outline" onPress={restaurarRespaldo} />
+          )
+        }
+      >
+        <Text style={estilos.desc}>
+          {respaldo.modo === "exportar"
+            ? "Copia este texto o compártelo (WhatsApp, correo, notas) para guardarlo. Sirve para recuperar los datos si cambias de teléfono."
+            : "Pega aquí el texto completo de un respaldo de RUSSAPP. Se agrega a lo que ya tienes: no se borra nada."}
+        </Text>
+        <Campo
+          multilinea
+          value={respaldo.texto}
+          onChangeText={(texto) => setRespaldo((actual) => ({ ...actual, texto }))}
+          editable={respaldo.modo === "importar"}
+          placeholder='{"app":"RUSSAPP", ...}'
+          autoCapitalize="none"
+          autoCorrect={false}
+          estilo={{ minHeight: 150, fontSize: 12 }}
+        />
+      </Hoja>
     </ScrollView>
   );
 }
