@@ -130,13 +130,6 @@ export function AtletaDetalleScreen({ atleta, onVolver, onEditar, onPagar, onEli
         <Boton titulo="Editar" icono="create-outline" variante="claro" onPress={onEditar} estilo={{ flex: 1 }} />
       </View>
 
-      {atleta.notas ? (
-        <View style={estilos.notas}>
-          <Text style={estilos.notasTitulo}>Notas</Text>
-          <Text style={estilos.notasTexto}>{atleta.notas}</Text>
-        </View>
-      ) : null}
-
       <SeccionTitulo titulo={`Historial de pagos (${pagos.length})`} />
       {pagos.length === 0 ? (
         <View style={estilos.sinPagos}>
@@ -214,16 +207,6 @@ const estilos = StyleSheet.create({
   miniLabel: { fontSize: 10.5, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.4 },
   miniValor: { fontSize: 17, fontWeight: "900", color: colors.text },
   filaBotones: { flexDirection: "row", gap: 10 },
-  notas: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    gap: 4,
-  },
-  notasTitulo: { fontSize: 12, fontWeight: "800", color: colors.text },
-  notasTexto: { fontSize: 13, color: colors.muted, lineHeight: 19 },
   sinPagos: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,

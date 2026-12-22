@@ -65,6 +65,17 @@ function sumarMeses(fechaISO, meses) {
   return aISO(Date.UTC(anio, mes, Math.min(dia, ultimoDia)));
 }
 
+/** Número de días del mes (mes 1-12). diasDelMes(2024, 2) = 29. */
+function diasDelMes(anio, mes) {
+  return new Date(Date.UTC(Number(anio), Number(mes), 0)).getUTCDate();
+}
+
+/** Posición del día 1 en una semana que empieza en lunes (0 = lunes). */
+function offsetLunes(anio, mes) {
+  const diaSemana = new Date(Date.UTC(Number(anio), Number(mes) - 1, 1)).getUTCDay(); // 0 = domingo
+  return (diaSemana + 6) % 7;
+}
+
 function diasHasta(fechaISO, hoy = hoyISO()) {
   const objetivo = parseFecha(fechaISO);
   const base = parseFecha(hoy);
@@ -216,6 +227,8 @@ module.exports = {
   aISO,
   sumarDias,
   sumarMeses,
+  diasDelMes,
+  offsetLunes,
   diasHasta,
   estadoMensualidad,
   nuevoVencimiento,

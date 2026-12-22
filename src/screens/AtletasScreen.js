@@ -72,7 +72,12 @@ export function AtletasScreen({ onAbrirAtleta, onNueva }) {
   );
 
   return (
-    <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={estilos.pantalla}
+      contentContainerStyle={estilos.contenido}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={estilos.header}>
         <Text style={estilos.titulo}>Atletas</Text>
         <Boton titulo="Nueva" icono="add" pequeno onPress={onNueva} />

@@ -28,6 +28,16 @@ test("sumarMeses respeta el fin de mes", () => {
   assert.equal(U.sumarMeses("2026-12-21", 12), "2027-12-21");
 });
 
+test("diasDelMes y offsetLunes arman el calendario", () => {
+  assert.equal(U.diasDelMes(2024, 2), 29);
+  assert.equal(U.diasDelMes(2026, 2), 28);
+  assert.equal(U.diasDelMes(2026, 12), 31);
+  // Diciembre 2026 empieza martes: 1 posición después del lunes.
+  assert.equal(U.offsetLunes(2026, 12), 1);
+  assert.equal(U.offsetLunes(2026, 11), 6);
+  assert.equal(U.offsetLunes(2027, 1), 4);
+});
+
 test("diasHasta cuenta días de calendario", () => {
   assert.equal(U.diasHasta("2026-12-24", "2026-12-21"), 3);
   assert.equal(U.diasHasta("2026-12-21", "2026-12-21"), 0);

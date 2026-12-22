@@ -5,7 +5,6 @@ import { colors, radius } from "../theme";
 import { useStore } from "../store";
 import {
   calcularEdad,
-  diasHasta,
   estadoMensualidad,
   formatFecha,
   formatMoney,
@@ -15,7 +14,8 @@ import {
   sumarDias,
   sumarMeses,
 } from "../utils";
-import { Avatar, Boton, Campo, Chips, Hoja, Stepper } from "./ui";
+import { Avatar, Boton, Campo, Chips, Hoja, Insignia, Stepper } from "./ui";
+import { SelectorFecha } from "./SelectorFecha";
 
 function Atajo({ label, onPress }) {
   return (
@@ -43,11 +43,11 @@ export function AtletaForm({ visible, atleta, onClose }) {
   const [nacimiento, setNacimiento] = useState("");
   const [mensualidad, setMensualidad] = useState("");
   const [vencimiento, setVencimiento] = useState(hoyISO());
-  const [notas, setNotas] = useState("");
   const [error, setError] = useState("");
 
   const categorias = data.ajustes.categorias || [];
   const sedes = data.ajustes.sedes || [];
+  const hoy = hoyISO();
 
   useEffect(() => {
     if (!visible) return;
@@ -59,7 +59,6 @@ export function AtletaForm({ visible, atleta, onClose }) {
       setNacimiento(atleta.nacimiento || "");
       setMensualidad(String(atleta.mensualidad ?? ""));
       setVencimiento(atleta.vencimiento || hoyISO());
-      setNotas(atleta.notas || "");
     } else {
       setNombre("");
       setTelefono("");
@@ -67,33 +66,40 @@ export function AtletaForm({ visible, atleta, onClose }) {
       setSede(sedes[0] || "");
       setNacimiento("");
       setMensualidad(String(data.ajustes.montoSugerido ?? ""));
-      setVencimiento(sumarDias(hoyISO(), 30));
-      setNotas("");
+      // No se asume que ya pagó: por defecto queda como que debe y hoy vence.
+      setVencimiento(hoyISO());
     }
     setError("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, atleta?.id]);
 
-  const dias = diasHasta(vencimiento);
-  const textoDias = dias === 0 ? "vence hoy" : dias > 0 ? `en ${dias} días` : `venció hace ${Math.abs(dias)} días`;
+  const estado = estadoMensualidad(vencimiento, data.ajustes.diasAviso, hoy);
   const edad = nacimiento ? calcularEdad(nacimiento) : null;
+  const opcionEstado = estado.key === "alDia" ? "Al día" : "Debe";
+
+  function elegirEstado(opcion) {
+    if (opcion === "Al día") {
+      if (estado.key !== "alDia") setVencimiento(sumarDias(hoyISO(), 30));
+    } else if (estado.key === "alDia") {
+      setVencimiento(hoyISO());
+    }
+  }
 
   function guardar() {
     const monto = Number(String(mensualidad).replace(",", "."));
     if (!nombre.trim()) return setError("Escribe el nombre del atleta.");
     if (!Number.isFinite(monto) || monto < 0) return setError("La mensualidad debe ser un número válido.");
     if (!parseFecha(vencimiento)) return setError("Elige una fecha de vencimiento válida.");
-    if (nacimiento.trim() && !parseFecha(nacimiento)) return setError("La fecha de nacimiento debe ser AAAA-MM-DD.");
-    if (nacimiento.trim() && nacimiento > hoyISO()) return setError("La fecha de nacimiento no puede ser futura.");
+    if (nacimiento && !parseFecha(nacimiento)) return setError("Elige una fecha de nacimiento válida.");
+    if (nacimiento && nacimiento > hoyISO()) return setError("La fecha de nacimiento no puede ser futura.");
     const datos = {
       nombre: nombre.trim(),
       telefono: telefono.trim(),
       categoria: categoria.trim(),
       sede: sede.trim(),
-      nacimiento: nacimiento.trim(),
+      nacimiento,
       mensualidad: monto,
       vencimiento,
-      notas: notas.trim(),
     };
     if (atleta) acciones.editarAtleta(atleta.id, datos);
     else acciones.agregarAtleta(datos);
@@ -101,14 +107,23 @@ export function AtletaForm({ visible, atleta, onClose }) {
   }
 
   return (
-    <Hoja visible={visible} onClose={onClose} titulo={atleta ? "Editar atleta" : "Nueva atleta"}>
+    <Hoja
+      visible={visible}
+      onClose={onClose}
+      titulo={atleta ? "Editar atleta" : "Nueva atleta"}
+      footer={
+        <>
+          <ErrorTexto mensaje={error} />
+          <Boton titulo={atleta ? "Guardar cambios" : "Agregar atleta"} icono="checkmark" onPress={guardar} />
+        </>
+      }
+    >
       <Campo
         etiqueta="Nombre"
         placeholder="Ej. María Pérez"
         value={nombre}
         onChangeText={setNombre}
         autoCapitalize="words"
-        autoFocus={!atleta}
       />
       <Campo
         etiqueta="Teléfono (WhatsApp)"
@@ -117,19 +132,20 @@ export function AtletaForm({ visible, atleta, onClose }) {
         onChangeText={setTelefono}
         keyboardType="phone-pad"
       />
-      <Campo
+      <SelectorFecha
         etiqueta="Fecha de nacimiento (opcional)"
-        placeholder="AAAA-MM-DD · ej. 2010-05-14"
-        value={nacimiento}
-        onChangeText={setNacimiento}
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
+        valor={nacimiento}
+        onChange={setNacimiento}
+        min="1900-01-01"
+        max={hoy}
+        placeholder="Elegir fecha"
+        permitirLimpiar
+        ayuda={
+          edad != null
+            ? `${edad} ${edad === 1 ? "año" : "años"} · nace el ${formatFecha(nacimiento)}`
+            : "Se toca el calendario, no se escribe a mano."
+        }
       />
-      {edad != null ? (
-        <Text style={[estilos.ayuda, { marginTop: -8, marginBottom: 14 }]}>
-          {edad} {edad === 1 ? "año" : "años"} · nace el {formatFecha(nacimiento)}
-        </Text>
-      ) : null}
       <Campo etiqueta="Categoría / equipo" placeholder="Ej. Sub-17" value={categoria} onChangeText={setCategoria} />
       {categorias.length > 0 ? (
         <Chips opciones={categorias} valor={categoria} onElegir={setCategoria} estilo={{ marginTop: -6, marginBottom: 14 }} />
@@ -150,38 +166,44 @@ export function AtletaForm({ visible, atleta, onClose }) {
         keyboardType="numeric"
       />
 
-      <Text style={estilos.etiqueta}>Próximo vencimiento</Text>
-      <View style={estilos.fechaCard}>
-        <View style={estilos.fechaInfo}>
-          <Ionicons name="calendar-outline" size={18} color={colors.primary} />
-          <Text style={estilos.fechaValor}>{formatFecha(vencimiento)}</Text>
-          <Text style={estilos.fechaDias}>{textoDias}</Text>
-        </View>
-        <View style={estilos.fechaFila}>
-          {[-7, -1, 1, 7].map((n) => (
-            <Pressable key={n} onPress={() => setVencimiento((actual) => sumarDias(actual, n))} style={estilos.fechaBoton}>
-              <Text style={estilos.fechaBotonTexto}>{n > 0 ? `+${n} d` : `${n} d`}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={estilos.atajos}>
-          <Atajo label="+15 días" onPress={() => setVencimiento(sumarDias(hoyISO(), 15))} />
-          <Atajo label="+30 días" onPress={() => setVencimiento(sumarDias(hoyISO(), 30))} />
-          <Atajo label="+2 meses" onPress={() => setVencimiento(sumarMeses(hoyISO(), 2))} />
-        </View>
-      </View>
+      {!atleta ? (
+        <>
+          <Text style={estilos.etiqueta}>¿Ya pagó su mensualidad?</Text>
+          <Text style={[estilos.ayuda, { marginBottom: 8 }]}>
+            Elige según lo que sepas de ella: no se asume nada al agregarla.
+          </Text>
+          <Chips
+            opciones={["Debe", "Al día"]}
+            valor={opcionEstado}
+            onElegir={elegirEstado}
+            estilo={{ marginBottom: 14 }}
+          />
+        </>
+      ) : null}
 
-      <Campo
-        etiqueta="Notas (opcional)"
-        placeholder="Ej. entrena martes y jueves"
-        value={notas}
-        onChangeText={setNotas}
-        multilinea
+      <SelectorFecha
+        etiqueta="Próximo vencimiento"
+        valor={vencimiento}
+        onChange={setVencimiento}
+        min="1990-01-01"
+        placeholder="Elegir vencimiento"
       />
-
-      <ErrorTexto mensaje={error} />
-
-      <Boton titulo={atleta ? "Guardar cambios" : "Agregar atleta"} icono="checkmark" onPress={guardar} />
+      <View style={estilos.estadoLinea}>
+        <Insignia texto={estado.label} tono={estado.tono} />
+        <Text style={estilos.estadoTexto}>
+          {estado.dias === 0
+            ? `Vence ${formatFecha(vencimiento)}`
+            : estado.dias > 0
+              ? `Le faltan ${estado.dias} ${estado.dias === 1 ? "día" : "días"}`
+              : `Vencida hace ${Math.abs(estado.dias)} ${Math.abs(estado.dias) === 1 ? "día" : "días"}`}
+        </Text>
+      </View>
+      <View style={estilos.atajos}>
+        <Atajo label="Hoy" onPress={() => setVencimiento(hoyISO())} />
+        <Atajo label="+15 días" onPress={() => setVencimiento(sumarDias(hoyISO(), 15))} />
+        <Atajo label="+30 días" onPress={() => setVencimiento(sumarDias(hoyISO(), 30))} />
+        <Atajo label="+2 meses" onPress={() => setVencimiento(sumarMeses(hoyISO(), 2))} />
+      </View>
     </Hoja>
   );
 }
@@ -233,7 +255,19 @@ export function PagoForm({ visible, atletaId, onClose }) {
   }
 
   return (
-    <Hoja visible={visible} onClose={onClose} titulo="Registrar pago">
+    <Hoja
+      visible={visible}
+      onClose={onClose}
+      titulo="Registrar pago"
+      footer={
+        atleta && !eligiendo ? (
+          <>
+            <ErrorTexto mensaje={error} />
+            <Boton titulo={`Registrar pago · ${formatMoney(valorNumero)}`} icono="cash-outline" onPress={guardar} />
+          </>
+        ) : null
+      }
+    >
       {!atleta || eligiendo ? (
         <>
           <Text style={estilos.selectorTitulo}>¿Quién paga?</Text>
@@ -298,10 +332,6 @@ export function PagoForm({ visible, atletaId, onClose }) {
             keyboardType="numeric"
           />
           <Campo etiqueta="Nota (opcional)" placeholder="Ej. efectivo, pago móvil..." value={nota} onChangeText={setNota} />
-
-          <ErrorTexto mensaje={error} />
-
-          <Boton titulo={`Registrar pago · ${formatMoney(valorNumero)}`} icono="cash-outline" onPress={guardar} />
         </>
       )}
     </Hoja>
@@ -311,21 +341,8 @@ export function PagoForm({ visible, atletaId, onClose }) {
 const estilos = StyleSheet.create({
   etiqueta: { fontSize: 12, fontWeight: "800", color: colors.text, marginBottom: 6 },
   ayuda: { fontSize: 11.5, color: colors.muted, fontWeight: "600" },
-  fechaCard: { backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: 12, gap: 10, marginBottom: 14 },
-  fechaInfo: { flexDirection: "row", alignItems: "center", gap: 8 },
-  fechaValor: { fontSize: 14, fontWeight: "800", color: colors.text },
-  fechaDias: { fontSize: 11.5, fontWeight: "700", color: colors.primary, flex: 1, textAlign: "right" },
-  fechaFila: { flexDirection: "row", gap: 8 },
-  fechaBoton: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.sm,
-    paddingVertical: 8,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  fechaBotonTexto: { fontSize: 12.5, fontWeight: "800", color: colors.text },
+  estadoLinea: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: -6, marginBottom: 12 },
+  estadoTexto: { flex: 1, fontSize: 11.5, fontWeight: "700", color: colors.muted },
   atajos: { flexDirection: "row", gap: 8 },
   atajo: { flex: 1, alignItems: "center", paddingVertical: 7, borderRadius: radius.sm, backgroundColor: colors.primarySoft },
   atajoTexto: { fontSize: 12, fontWeight: "800", color: colors.primaryDeep },

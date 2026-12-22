@@ -165,7 +165,12 @@ export function AjustesScreen() {
   }
 
   return (
-    <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={estilos.pantalla}
+      contentContainerStyle={estilos.contenido}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={estilos.titulo}>Ajustes</Text>
 
       <View style={estilos.card}>
@@ -320,7 +325,7 @@ export function AjustesScreen() {
 
       <View style={estilos.card}>
         <Text style={estilos.cardTitulo}>Acerca de</Text>
-        <Text style={estilos.nombre}>RUSSAPP · versión 1.2.0</Text>
+        <Text style={estilos.nombre}>RUSSAPP · versión 1.3.0</Text>
         <Text style={estilos.desc}>Gestión de atletas, sedes y mensualidades para entrenadores de voleibol.</Text>
       </View>
     </ScrollView>

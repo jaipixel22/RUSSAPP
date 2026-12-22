@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -129,14 +130,26 @@ export function Stepper({ valor, onCambiar, min = 0, max = 99, paso = 1, formate
   );
 }
 
-export function Hoja({ visible, onClose, titulo, children }) {
+export function Hoja({ visible, onClose, titulo, children, footer }) {
   const insets = useSafeAreaInsets();
+  const { height, width } = useWindowDimensions();
+  const anchoGrande = width >= 700;
+  const maxAlto = Math.max(260, Math.round(height * 0.92) - insets.top);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={estilos.fondoModal}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <View style={[estilos.hoja, { paddingBottom: 18 + insets.bottom }]}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={[estilos.hojaWrap, anchoGrande && { alignItems: "center" }]}
+        >
+          <View
+            style={[
+              estilos.hoja,
+              anchoGrande && estilos.hojaGrande,
+              { maxHeight: maxAlto, paddingBottom: 12 + insets.bottom },
+            ]}
+          >
             <View style={estilos.hojaHandle} />
             <View style={estilos.hojaHeader}>
               <Text style={estilos.hojaTitulo}>{titulo}</Text>
@@ -146,12 +159,14 @@ export function Hoja({ visible, onClose, titulo, children }) {
             </View>
             <ScrollView
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               showsVerticalScrollIndicator={false}
-              style={{ flexGrow: 0 }}
-              contentContainerStyle={{ paddingBottom: 8 }}
+              style={estilos.hojaScroll}
+              contentContainerStyle={estilos.hojaContenido}
             >
               {children}
             </ScrollView>
+            {footer ? <View style={estilos.hojaFooter}>{footer}</View> : null}
           </View>
         </KeyboardAvoidingView>
       </View>
@@ -228,14 +243,30 @@ const estilos = StyleSheet.create({
   stepperBoton: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.surfaceAlt, alignItems: "center", justifyContent: "center" },
   stepperValor: { fontSize: 16, fontWeight: "800", color: colors.text, minWidth: 52, textAlign: "center" },
   fondoModal: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.45)", justifyContent: "flex-end" },
+  hojaWrap: { width: "100%" },
   hoja: {
-    maxHeight: "88%",
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 18,
+    flexShrink: 1,
+  },
+  hojaGrande: {
+    width: "100%",
+    maxWidth: 640,
+    borderRadius: radius.xl,
+    marginBottom: 14,
+    paddingHorizontal: 20,
+  },
+  hojaScroll: { flexShrink: 1 },
+  hojaContenido: { paddingBottom: 6 },
+  hojaFooter: {
+    paddingTop: 10,
+    marginTop: 2,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: 8,
   },
   hojaHandle: { alignSelf: "center", width: 42, height: 4, borderRadius: 4, backgroundColor: colors.border, marginBottom: 12 },
   hojaHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
